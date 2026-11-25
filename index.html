@@ -147,7 +147,7 @@ function calcBalances(S){S=xnorm(S);const b={};S.accounts.forEach(a=>{b[a.id]=+a
 function jobTotals(S){S=xnorm(S);const r={};S.jobs.forEach(j=>{r[j.id]={inc:0,exp:0}});S.tx.forEach(t=>{if(t.job&&r[t.job]){if(t.type==='inc')r[t.job].inc+=+t.amount||0;else if(t.type==='exp')r[t.job].exp+=+t.amount||0}});return r}
 function txRows(list,S,desc){S=xnorm(S);const A={},C={},J={},B={};const P={};S.persons.forEach(x=>{P[x.id]=x.name});S.subs.forEach(x=>{B[x.id]=x.name});S.accounts.forEach(a=>{A[a.id]=a.name});S.cats.forEach(c=>{C[c.id]=c.name});S.jobs.forEach(j=>{J[j.id]=j.name});
  const l=list.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);if(desc)l.reverse();
- return l.map(t=>({t:t,cells:[jstr(t.date),t.date,XT[t.type]||t.type,t.type==='trf'?'':(C[t.cat]||''),t.type==='trf'?'':(B[t.sub]||''),A[t.acc]||'',t.type==='trf'?(A[t.acc2]||''):'',+t.amount||0,t.type==='trf'&&+t.fee>0?+t.fee:'',t.type==='exp'?(P[t.person]||''):'',J[t.job]||'',t.note||'']}))}
+ return l.map(t=>({t:t,cells:[jstr(t.date),t.date,XT[t.type]||t.type,t.type==='trf'?'':(C[t.cat]||''),t.type==='trf'?'':(B[t.sub]||''),A[t.acc]||'',t.type==='trf'?(A[t.acc2]||''):'',+t.amount||0,t.type==='trf'&&+t.fee>0?+t.fee:'',t.type==='exp'?(P[t.person]||''):'',J[t.job]||'',t.note||'',t.by||'']}))}
 const _ct=(function(){const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=_ct[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
 function zipStore(files){const enc=new TextEncoder(),d=new Date();
@@ -197,7 +197,7 @@ function finStat(S,from,to){S=xnorm(S);const R=d=>d>=from&&d<=to;let inc=0,exp=0
 function buildXlsx(list,S,withSummary,full,rng){
  S=xnorm(S);const Hd=a=>a.map(v=>({v:v,s:1}));const N=v=>({v:v,s:2});const B=v=>({v:v,s:3});const BN=v=>({v:v,s:4});
  const sheets=[];const rows=txRows(list,S,false);
- sheets.push({name:'تراکنش‌ها',freeze:true,filter:true,widths:[13,13,9,16,16,16,16,14,12,16,16,32],rows:[Hd(['تاریخ (شمسی)','تاریخ (میلادی)','نوع','دسته','زیردسته','از حساب','به حساب','مبلغ','کارمزد انتقال','برای شخص','کار','توضیح'])].concat(rows.map(r=>r.cells.map((v,i)=>(i===7||(i===8&&v!==''))?N(v):v)))});
+ sheets.push({name:'تراکنش‌ها',freeze:true,filter:true,widths:[13,13,9,16,16,16,16,14,12,16,16,32,14],rows:[Hd(['تاریخ (شمسی)','تاریخ (میلادی)','نوع','دسته','زیردسته','از حساب','به حساب','مبلغ','کارمزد انتقال','برای شخص','کار','توضیح','ثبت‌کننده'])].concat(rows.map(r=>r.cells.map((v,i)=>(i===7||(i===8&&v!==''))?N(v):v)))});
  if(withSummary){
   const C={};S.cats.forEach(c=>{C[c.id]=c.name});const SBn={};S.subs.forEach(x=>{SBn[x.id]=x.name});const PN={};S.persons.forEach(x=>{PN[x.id]=x.name});let inc=0,exp=0,feeSum=0;const bc={},bm={},bs2={},bp={};
   list.forEach(t=>{const n=+t.amount||0;if(t.type==='trf'){const f=+t.fee||0;if(f>0){feeSum+=f;exp+=f;const k='exp|کارمزد انتقال';bc[k]=bc[k]||{type:'exp',name:'کارمزد انتقال',cnt:0,sum:0};bc[k].cnt++;bc[k].sum+=f;const m0=jstr(t.date).slice(0,7);bm[m0]=bm[m0]||{inc:0,exp:0};bm[m0].exp+=f}return}if(t.type==='inc')inc+=n;else exp+=n;
@@ -208,6 +208,8 @@ function buildXlsx(list,S,withSummary,full,rng){
   Object.keys(bc).map(k=>bc[k]).sort((a,b)=>a.type===b.type?b.sum-a.sum:(a.type<b.type?-1:1)).forEach(r=>R.push([XT[r.type],r.name,r.cnt,N(r.sum)]));R.push([]);
   if(Object.keys(bs2).length){R.push(Hd(['نوع','دسته','زیردسته','تعداد','جمع']));Object.keys(bs2).map(k=>bs2[k]).sort((a,b)=>a.type===b.type?b.sum-a.sum:(a.type<b.type?-1:1)).forEach(r=>R.push([XT[r.type],r.name,r.sub,r.cnt,N(r.sum)]));R.push([])}
   if(Object.keys(bp).length&&S.persons.length){R.push(Hd(['هزینه به تفکیک شخص','تعداد','جمع']));Object.keys(bp).map(k=>bp[k]).sort((a,b)=>b.sum-a.sum).forEach(r=>R.push([r.name,r.cnt,N(r.sum)]));R.push([])}
+  {const by={};list.forEach(t=>{if(t.type==='trf')return;const k=t.by||'بدون ثبت‌کننده';by[k]=by[k]||{n:0,inc:0,exp:0};by[k].n++;if(t.type==='inc')by[k].inc+=+t.amount||0;else by[k].exp+=+t.amount||0});
+   if(Object.keys(by).length>=2&&list.some(t=>t.by)){R.push(Hd(['به تفکیک ثبت‌کننده','تعداد','درآمد','هزینه']));Object.keys(by).sort().forEach(k=>R.push([k,by[k].n,N(by[k].inc),N(by[k].exp)]));R.push([])}}
   R.push(Hd(['ماه','درآمد','هزینه','خالص']));
   Object.keys(bm).sort().forEach(m=>R.push([m,N(bm[m].inc),N(bm[m].exp),N(bm[m].inc-bm[m].exp)]));
   sheets.push({name:'خلاصه',widths:[26,18,16,12,16],rows:R});
@@ -221,15 +223,15 @@ function buildXlsx(list,S,withSummary,full,rng){
  if(full){
   const bal=calcBalances(S);const TY={cash:'نقدی',bank:'بانکی',card:'کارت',other:'سایر'};
   sheets.push({name:'حساب‌ها',freeze:true,widths:[22,12,16,16,10],rows:[Hd(['حساب','نوع','موجودی اولیه','موجودی فعلی','وضعیت'])].concat(S.accounts.map(a=>[a.name,TY[a.type]||a.type,N(+a.opening||0),N(bal[a.id]||0),a.archived?'بایگانی':'فعال']))});
-  sheets.push({name:'بدهی‌ها',freeze:true,widths:[12,20,14,13,13,14,14,28],rows:[Hd(['نوع','طرف حساب','مبلغ','تاریخ','سررسید','پرداخت‌شده','مانده','توضیح'])].concat(S.debts.map(d=>{const i=debtInfo(d);return[d.kind==='owe'?'بدهی من':'طلب من',d.who||'',N(+d.amount||0),jstr(d.date),d.due?jstr(d.due):'',N(i.paid),N(i.rem),d.note||'']}))});
+  sheets.push({name:'بدهی‌ها',freeze:true,widths:[12,20,14,13,13,14,14,28,14],rows:[Hd(['نوع','طرف حساب','مبلغ','تاریخ','سررسید','پرداخت‌شده','مانده','توضیح','ثبت‌کننده'])].concat(S.debts.map(d=>{const i=debtInfo(d);return[d.kind==='owe'?'بدهی من':'طلب من',d.who||'',N(+d.amount||0),jstr(d.date),d.due?jstr(d.due):'',N(i.paid),N(i.rem),d.note||'',d.by||'']}))});
   sheets.push({name:'بودجه',freeze:true,widths:[22,18],rows:[Hd(['دسته','سقف ماهانه'])].concat(S.budgets.map(b=>[C0(S,b.cat),N(+b.amount||0)]))});
   const CR=[Hd(['نوع','دسته','زیردسته'])];S.cats.forEach(c=>{CR.push([XT[c.kind]||c.kind,c.name,'']);S.subs.filter(x=>x.cat===c.id).forEach(x=>CR.push([XT[c.kind]||c.kind,c.name,x.name]))});sheets.push({name:'دسته‌ها',freeze:true,widths:[10,24,28],rows:CR});
   {const pt={};S.tx.forEach(t=>{if(t.type==='exp'&&t.person){pt[t.person]=pt[t.person]||{n:0,s:0};pt[t.person].n++;pt[t.person].s+=+t.amount||0}});sheets.push({name:'اشخاص',freeze:true,widths:[24,12,16],rows:[Hd(['شخص','تعداد هزینه','جمع هزینه'])].concat(S.persons.map(x=>{const q=pt[x.id]||{n:0,s:0};return[x.name,q.n,N(q.s)]}))})}
   {const AN={};S.accounts.forEach(a=>{AN[a.id]=a.name});const LI=S.loans.map(l=>({l:l,i:loanInfo(l)}));
-   sheets.push({name:'وام‌ها',freeze:true,widths:[16,22,18,15,13,10,14,15,15,15,15,13,12],rows:[Hd(['نوع','عنوان','طرف حساب','مبلغ وام','تاریخ دریافت','تعداد اقساط','مبلغ قسط','کل بازپرداخت','سود و کارمزد','پرداخت‌شده','مانده','قسط بعدی','وضعیت'])].concat(LI.map(x=>[x.l.kind==='given'?'وام داده‌شده':'وام دریافتی',x.l.name||'',x.l.who||'',N(+x.l.amount||0),jstr(x.l.date),+x.l.count||0,N(+x.l.inst||0),N(x.i.total),N(x.i.interest),N(x.i.paid),N(x.i.rem),jstr(x.i.next),x.i.rem<=0?'تسویه':(x.i.late?'عقب‌افتاده':'جاری')]))});
+   sheets.push({name:'وام‌ها',freeze:true,widths:[16,22,18,15,13,10,14,15,15,15,15,13,12,14],rows:[Hd(['نوع','عنوان','طرف حساب','مبلغ وام','تاریخ دریافت','تعداد اقساط','مبلغ قسط','کل بازپرداخت','سود و کارمزد','پرداخت‌شده','مانده','قسط بعدی','وضعیت','ثبت‌کننده'])].concat(LI.map(x=>[x.l.kind==='given'?'وام داده‌شده':'وام دریافتی',x.l.name||'',x.l.who||'',N(+x.l.amount||0),jstr(x.l.date),+x.l.count||0,N(+x.l.inst||0),N(x.i.total),N(x.i.interest),N(x.i.paid),N(x.i.rem),jstr(x.i.next),x.i.rem<=0?'تسویه':(x.i.late?'عقب‌افتاده':'جاری'),x.l.by||'']))});
    const IR=[Hd(['وام','شماره قسط','سررسید','مبلغ قسط','وضعیت'])],tt=_today();LI.forEach(x=>x.i.sch.forEach((d,k)=>IR.push([x.l.name||'',k+1,jstr(d),N(+x.l.inst||0),k<x.i.n?'پرداخت‌شده':(d<tt?'عقب‌افتاده':'آینده')])));
    sheets.push({name:'اقساط',freeze:true,widths:[22,10,13,15,14],rows:IR});
-   sheets.push({name:'چک‌ها',freeze:true,widths:[11,12,16,20,15,13,13,12,18,28],rows:[Hd(['نوع','شماره','بانک','طرف حساب','مبلغ','تاریخ صدور','سررسید','وضعیت','حساب','توضیح'])].concat(S.cheques.slice().sort((a,b)=>(a.due||'')<(b.due||'')?-1:1).map(c=>[c.dir==='in'?'دریافتی':'صادره',c.no||'',c.bank||'',c.party||'',N(+c.amount||0),jstr(c.issue),jstr(c.due),CHQ_ST[c.st]||'',AN[c.acc]||'',c.note||'']))})}
+   sheets.push({name:'چک‌ها',freeze:true,widths:[11,12,16,20,15,13,13,12,18,28,14],rows:[Hd(['نوع','شماره','بانک','طرف حساب','مبلغ','تاریخ صدور','سررسید','وضعیت','حساب','توضیح','ثبت‌کننده'])].concat(S.cheques.slice().sort((a,b)=>(a.due||'')<(b.due||'')?-1:1).map(c=>[c.dir==='in'?'دریافتی':'صادره',c.no||'',c.bank||'',c.party||'',N(+c.amount||0),jstr(c.issue),jstr(c.due),CHQ_ST[c.st]||'',AN[c.acc]||'',c.note||'',c.by||'']))})}
   const jt=jobTotals(S);
   sheets.push({name:'کارها',freeze:true,widths:[24,18,10,14,14,14],rows:[Hd(['کار / پروژه','مشتری','وضعیت','درآمد','هزینه','سود'])].concat(S.jobs.map(j=>{const t=jt[j.id]||{inc:0,exp:0};return[j.name,j.client||'',j.status==='done'?'تمام‌شده':'جاری',N(t.inc),N(t.exp),N(t.inc-t.exp)]}))})}
  return xlsxPack(sheets)}
@@ -294,7 +296,7 @@ function defaultState(){const E=[['c_food','خوراک','🍽️'],['c_home','م
  return{v:1,accounts:[{id:'a_cash',name:'نقدی',type:'cash',opening:0},{id:'a_bank',name:'حساب بانکی',type:'bank',opening:0}],
   cats:E.map(x=>({id:x[0],name:x[1],kind:'exp',icon:x[2]})).concat(I.map(x=>({id:x[0],name:x[1],kind:'inc',icon:x[2]}))),
   subs:defaultSubs(),persons:[],inbox:[],loans:[],cheques:[],tx:[],budgets:[],debts:[],jobs:[],settings:{unit:'ریال'}}}
-function normalize(d){const b=defaultState();if(!d||typeof d!=='object')return b;const o=Object.assign({},b,d);['accounts','cats','tx','budgets','debts','jobs','subs','persons','inbox','loans','cheques'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=b[k]});if(!Array.isArray(d.subs))o.subs=b.subs.filter(x=>o.cats.some(c=>c.id===x.cat));if(!o.settings)o.settings={unit:'ریال'};return o}
+function normalize(d){const b=defaultState();if(!d||typeof d!=='object')return b;const o=Object.assign({},b,d);['accounts','cats','tx','budgets','debts','jobs','subs','persons','inbox','loans','cheques'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=b[k]});if(!Array.isArray(d.subs))o.subs=b.subs.filter(x=>o.cats.some(c=>c.id===x.cat));if(!o.settings)o.settings={unit:'ریال'};if(!o.del||typeof o.del!=='object')o.del={};if(!o.sts)o.sts=0;return o}
 const unit=()=>(S.settings&&S.settings.unit)||'ریال';
 const accName=id=>{const a=S.accounts.find(x=>x.id===id);return a?a.name:'—'};
 const catObj=id=>S.cats.find(x=>x.id===id);
@@ -404,7 +406,7 @@ const personName=id=>{const p=S.persons.find(x=>x.id===id);return p?p.name:''};
 const subName=id=>{const x=S.subs.find(q=>q.id===id);return x?x.name:''};
 const subsOf=cat=>S.subs.filter(x=>x.cat===cat);
 const jobName=id=>{const j=S.jobs.find(x=>x.id===id);return j?j.name:''};
-function save(){LV++;META.dirty=true;dbSet('state',S);dbSet('meta',META);setStatus();clearTimeout(tmr);tmr=setTimeout(sync,1200)}
+function save(){stampChanges();LV++;META.dirty=true;dbSet('state',S);dbSet('meta',META);setStatus();clearTimeout(tmr);tmr=setTimeout(sync,1200)}
 function setStatus(sy){const el=$('st');let k,t;
  if(sy==='sync'){k='sync';t='… همگام‌سازی'}
  else if(net==='off'){k='off';t='آفلاین'+(META.dirty?' · ● ذخیره نشده':'')}
@@ -445,13 +447,36 @@ async function logout(){
   if(META.dirty&&!confirm('تغییرات ارسال‌نشده‌ای هست که با خروج از دست می‌رود. با این حال خارج شوم؟'))return}
  SESSION=null;try{localStorage.removeItem(SKEY)}catch(e){}await dbClear();S=null;location.reload()}
 
+/* ---------- multi-device merge ---------- */
+const COLS=['accounts','cats','subs','persons','inbox','loans','cheques','tx','debts','jobs','budgets'],STAMPED=['tx','debts','loans','cheques'];
+let LASTSIG=null,_mb=[-1,false];
+function rid(k,r){return k==='budgets'?'b_'+r.cat:r.id}
+function sigOf(r){const o=Object.assign({},r);delete o.ts;delete o.by;return JSON.stringify(o)}
+function who(){try{return(localStorage.getItem('hesab-who')||'').trim()}catch(e){return''}}
+function buildSig(){const m={};COLS.forEach(k=>(S[k]||[]).forEach(r=>{m[k+'|'+rid(k,r)]=sigOf(r)}));m.__st=JSON.stringify(S.settings);return m}
+function stampChanges(){if(!S)return;if(!LASTSIG)LASTSIG=buildSig();
+ const now=Date.now(),cur={},w=who();if(!S.del||typeof S.del!=='object')S.del={};
+ COLS.forEach(k=>(S[k]||[]).forEach(r=>{const id=k+'|'+rid(k,r),sg=sigOf(r);cur[id]=sg;
+  if(LASTSIG[id]!==sg){r.ts=now;if(LASTSIG[id]===undefined&&STAMPED.indexOf(k)>=0&&w&&!r.by)r.by=w;delete S.del[id]}}));
+ Object.keys(LASTSIG).forEach(id=>{if(id!=='__st'&&!(id in cur))S.del[id]=now});
+ const st=JSON.stringify(S.settings);cur.__st=st;if(LASTSIG.__st!==st)S.sts=now;
+ const old=now-1000*60*60*24*120;Object.keys(S.del).forEach(id=>{if(S.del[id]<old)delete S.del[id]});
+ LASTSIG=cur}
+function multiBy(){if(_mb[0]!==LV){const q={};S.tx.forEach(t=>{if(t.by)q[t.by]=1});_mb=[LV,Object.keys(q).length>=2]}return _mb[1]}
+function byList(){const q={};S.tx.forEach(t=>{if(t.by)q[t.by]=1});return Object.keys(q)}
+function mergeStates(L,R){const out=normalize(JSON.parse(JSON.stringify(R)));const dl=L.del||{},dr=R.del||{},D={};
+ Object.keys(dl).concat(Object.keys(dr)).forEach(id=>{D[id]=Math.max(dl[id]||0,dr[id]||0)});
+ COLS.forEach(k=>{const m=new Map();(R[k]||[]).forEach(r=>m.set(rid(k,r),r));
+  (L[k]||[]).forEach(r=>{const id=rid(k,r),o=m.get(id);if(!o||(r.ts||0)>(o.ts||0))m.set(id,r)});
+  out[k]=Array.from(m.values()).filter(r=>{const t=D[k+'|'+rid(k,r)];return!(t&&t>=(r.ts||0))})});
+ const useL=(L.sts||0)>(R.sts||0);out.settings=JSON.parse(JSON.stringify(useL?L.settings:R.settings));out.sts=Math.max(L.sts||0,R.sts||0);out.del=D;return out}
 /* ---------- sync ---------- */
 function askConflict(first){return new Promise(res=>{
  $('cfc').innerHTML='<h3>'+(first?'داده‌ی این دستگاه و سرور متفاوت است':'تعارض در همگام‌سازی')+'</h3><p class="mut">'+(first?'در این دستگاه تغییراتی ثبت شده که هنوز ارسال نشده و روی سرور هم داده وجود دارد.':'همین داده در دستگاه دیگری هم تغییر کرده و با تغییرات این دستگاه فرق دارد.')+' کدام نسخه نگه داشته شود؟</p><p class="mut" style="font-size:13px">نسخه‌ی این دستگاه در هر حال در «بیشتر ← تنظیمات ← بازیابی نسخه‌ی محلی» نگه داشته می‌شود.</p><div class="btns"><button class="btn pri" id="cf_local">نگه‌داشتن نسخه‌ی این دستگاه</button><button class="btn" id="cf_server">گرفتن نسخه‌ی سرور</button></div>';
  $('cf').hidden=false;
  $('cf_local').onclick=()=>{$('cf').hidden=true;res(true)};$('cf_server').onclick=()=>{$('cf').hidden=true;res(false)}})}
 async function syncCore(){
- if(!SESSION)return;const uidv=SESSION.uid;let clash=false;
+ if(!SESSION)return;const uidv=SESSION.uid;let clash=false,merged=false;
  for(let at=0;at<6;at++){
   const head=await rest('GET',TABLE+'?select=updated_at&user_id=eq.'+uidv);const row=head[0];
   if(row&&META.synced&&row.updated_at===META.rev){if(!META.dirty){return}}
@@ -461,15 +486,13 @@ async function syncCore(){
    if(!full){META.rev=null}
    else if(META.dirty){
     await dbSet('localBackup',{at:Date.now(),state:S});
-    const keep=await askConflict(!clash&&!META.synced);
-    if(keep){META.rev=full.updated_at;META.synced=true}
-    else{S=normalize(full.data);META.rev=full.updated_at;META.dirty=false;META.synced=true;await dbSet('state',S);await dbSet('meta',META);renderAll();return}}
-   else{S=normalize(full.data);META.rev=full.updated_at;META.synced=true;META.dirty=false;await dbSet('state',S);await dbSet('meta',META);renderAll();return}}
+    S=mergeStates(S,normalize(full.data));LASTSIG=buildSig();LV++;merged=true;META.rev=full.updated_at;META.synced=true;await dbSet('state',S)}
+   else{S=normalize(full.data);LASTSIG=buildSig();LV++;META.rev=full.updated_at;META.synced=true;META.dirty=false;await dbSet('state',S);await dbSet('meta',META);renderAll();return}}
   const snap=LV,json=JSON.stringify(S);let res;
   if(META.rev==null)res=await rest('POST',TABLE+'?on_conflict=user_id','{"user_id":"'+uidv+'","data":'+json+'}',{Prefer:'resolution=merge-duplicates,return=representation'});
   else res=await rest('PATCH',TABLE+'?user_id=eq.'+uidv+'&updated_at=eq.'+encodeURIComponent(META.rev),'{"data":'+json+'}',{Prefer:'return=representation'});
   if(!res.length){clash=true;META.synced=false;continue}
-  META.rev=res[0].updated_at;META.synced=true;META.dirty=(LV!==snap);await dbSet('meta',META);return}
+  META.rev=res[0].updated_at;META.synced=true;META.dirty=(LV!==snap);await dbSet('meta',META);if(merged&&!modalOpen)renderAll();return}
  throw{code:'http',status:409}}
 async function sync(){
  if(!SESSION||!S)return;if(modalOpen){pendingSync=true;return}
@@ -500,19 +523,21 @@ function finCard(from,to){const f=finStat(S,from,to),row=(a,n,c,x)=>'<div class=
 function monthTx(){const r=monthRange(ui.month);return S.tx.filter(t=>t.date>=r[0]&&t.date<=r[1])}
 function sums(list){let inc=0,exp=0;list.forEach(t=>{if(t.type==='inc')inc+=+t.amount;else if(t.type==='exp')exp+=+t.amount;else if(t.type==='trf')exp+=(+t.fee||0)});return{inc:inc,exp:exp}}
 function money(n,cls){return'<span class="'+(cls||'')+'">'+fa(n)+'</span> <small class="mut">'+esc(unit())+'</small>'}
+function whoDialog(){if(modalOpen)return;openModal('<h3>این دستگاه را چه کسی استفاده می‌کند؟</h3><p class="mut">اگر چند نفر با هم از یک حساب استفاده می‌کنید، نام شما کنار هر ثبت و در گزارش و Excel می‌آید. (اختیاری؛ بعداً از تنظیمات قابل تغییر است.)</p><label>نام شما</label><input id="w_name" maxlength="20" placeholder="مثلاً علی"><div class="btns"><button class="btn pri" data-act="saveWho">ذخیره</button><button class="btn" data-act="skipWho">فعلاً نه</button></div>')}
 function txRowHtml(t){const c=t.type==='trf'?null:catObj(t.cat);const ic=t.type==='trf'?'⇄':(c&&c.icon)||(t.type==='inc'?'➕':'🧾');
  const cn=t.type==='trf'?'انتقال':catName(t.cat)+(t.sub&&subName(t.sub)?' › '+subName(t.sub):'');const ac=t.type==='trf'?accName(t.acc)+' ← '+accName(t.acc2):accName(t.acc);
  const sg=t.type==='inc'?'+':t.type==='exp'?'−':'';
- return'<div class="tx" data-act="editTx" data-id="'+esc(t.id)+'"><div class="ti">'+ic+'</div><div class="tm"><b>'+esc(cn)+'</b><small>'+esc(ac)+(t.type==='trf'&&+t.fee>0?' · کارمزد '+fa(t.fee):'')+(t.type==='exp'&&t.person&&personName(t.person)?' · 👤 '+esc(personName(t.person)):'')+(t.note?' · '+esc(t.note):'')+(t.job?' · 🛠 '+esc(jobName(t.job)):'')+'</small></div><div class="ta '+t.type+'">'+sg+fa(t.amount)+'</div></div>'}
+ return'<div class="tx" data-act="editTx" data-id="'+esc(t.id)+'"><div class="ti">'+ic+'</div><div class="tm"><b>'+esc(cn)+'</b><small>'+esc(ac)+(t.type==='trf'&&+t.fee>0?' · کارمزد '+fa(t.fee):'')+(t.type==='exp'&&t.person&&personName(t.person)?' · 👤 '+esc(personName(t.person)):'')+(t.note?' · '+esc(t.note):'')+(t.job?' · 🛠 '+esc(jobName(t.job)):'')+(multiBy()&&t.by?' · ✍️ '+esc(t.by):'')+'</small></div><div class="ta '+t.type+'">'+sg+fa(t.amount)+'</div></div>'}
 function groupedTx(list){if(!list.length)return'<div class="empty">تراکنشی ثبت نشده است.</div>';
  const l=list.slice().sort((a,b)=>a.date===b.date?(b.id>a.id?1:-1):(a.date<b.date?1:-1));let h='',cur='';
  l.forEach(t=>{if(t.date!==cur){cur=t.date;h+='<div class="dh">'+esc(dlabel(cur))+'</div>'}h+=txRowHtml(t)});return h}
 
 /* ---------- pages ---------- */
+function whoBanner(){let asked='';try{asked=localStorage.getItem('hesab-who-asked')||''}catch(e){}if(who()||asked)return'';return'<div class="card"><b>✍️ چند نفر با هم ثبت می‌کنید؟</b><p class="mut" style="margin:6px 0">نام خود را بگذارید تا کنار هر ثبت و در گزارش و Excel نشان داده شود.</p><div class="btns" style="margin:0"><button class="btn pri sm" data-act="whoOpen">تعیین نام</button><button class="btn sm" data-act="whoNo">لازم نیست</button></div></div>'}
 function rHome(){
  const bal=calcBalances(S),total=S.accounts.filter(a=>!a.archived).reduce((s,a)=>s+(bal[a.id]||0),0),ml=monthTx(),sm=sums(ml);
  let own=0,lent=0,over=0;S.debts.forEach(d=>{const i=debtInfo(d);if(i.rem>0){if(d.kind==='owe')own+=i.rem;else lent+=i.rem;if(d.due&&d.due<todayISO())over++}});
- let h=mnav()+inboxChip()+dueChip();
+ let h=whoBanner()+mnav()+inboxChip()+dueChip();
  h+='<div class="card"><small class="mut">مجموع موجودی حساب‌ها</small><div class="big '+(total<0?'exp':'')+'">'+fa(total)+' <small class="mut" style="font-size:13px">'+esc(unit())+'</small></div></div>';
  h+='<div class="grid2"><div class="card stat"><small>درآمد این ماه</small><b class="inc">'+fa(sm.inc)+'</b></div><div class="card stat"><small>هزینه‌ی این ماه</small><b class="exp">'+fa(sm.exp)+'</b></div></div>';
  h+='<div class="card"><div class="row"><span>مانده‌ی ماه (درآمد − هزینه)</span><b class="'+(sm.inc-sm.exp<0?'exp':'inc')+'">'+fa(sm.inc-sm.exp)+'</b></div></div>'+(function(f){return f.out||f.inn?'<div class="card"><div class="row" style="border:0"><span>تغییر واقعی موجودی این ماه <small class="mut">(با احتساب اصل اقساط و بدهی)</small></span><b class="'+(f.cash<0?'exp':'inc')+'">'+fa(f.cash)+'</b></div></div>':''})(finStat(S,monthRange(ui.month)[0],monthRange(ui.month)[1]));
@@ -556,18 +581,18 @@ function rCat(){const sec=(k,t)=>'<div class="card"><h2>'+t+'</h2>'+S.cats.filte
 function rJob(){const jt=jobTotals(S);
  sub('کارها و پروژه‌ها','<div class="card">'+(S.jobs.map(j=>{const t=jt[j.id]||{inc:0,exp:0};return'<div class="row" data-act="jobOpen" data-id="'+esc(j.id)+'" style="cursor:pointer"><div class="l"><b>'+esc(j.name)+(j.status==='done'?' <span class="pill">تمام‌شده</span>':'')+'</b><small>'+esc(j.client||'')+'</small></div><div style="text-align:left"><b class="'+(t.inc-t.exp<0?'exp':'inc')+'">'+fa(t.inc-t.exp)+'</b><br><small class="mut">درآمد '+fa(t.inc)+' · هزینه '+fa(t.exp)+'</small></div></div>'}).join('')||'<div class="empty">کاری ثبت نشده. برای هر کار/پروژه می‌توانید درآمد و هزینه را جدا ببینید.</div>')+'</div>','addJob','+ کار جدید')}
 function rSet(){const bk=!!META.dirty;
- sub('تنظیمات','<div class="card"><label style="margin-top:0">واحد پول</label><select id="s_unit"><option'+(unit()==='تومان'?' selected':'')+'>تومان</option><option'+(unit()==='ریال'?' selected':'')+'>ریال</option></select></div><div class="card"><h2>اشخاص</h2><p class="mut" style="font-size:12.5px;margin:0 0 6px">برای مشخص‌کردن اینکه یک هزینه برای چه کسی بوده است (اختیاری).</p>'+(S.persons.length?S.persons.map(p=>'<div class="row" data-act="editPerson" data-id="'+esc(p.id)+'" style="cursor:pointer"><span>👤 '+esc(p.name)+'</span><span class="chev">‹</span></div>').join(''):'<div class="empty">هنوز شخصی اضافه نشده است.</div>')+'<div class="btns"><button class="btn sm" data-act="addPerson">+ شخص جدید</button></div></div><div class="card"><button class="btn block" data-act="exportFull">📥 خروجی کامل Excel</button><div style="height:8px"></div><button class="btn block" data-act="syncNow">🔄 همگام‌سازی الان</button><div style="height:8px"></div><button class="btn block" data-act="restoreLocal">♻️ بازیابی نسخه‌ی محلی (قبل از تعارض)</button></div><div class="card"><button class="btn danger block" data-act="doLogout">خروج از حساب</button><p class="mut" style="font-size:12.5px">با خروج، داده‌های این دستگاه پاک می‌شود (داده در سرور می‌ماند).</p></div>')}
+ sub('تنظیمات','<div class="card"><label style="margin-top:0">نام شما در این دستگاه <small class="mut">(ثبت‌کننده)</small></label><input id="s_who" maxlength="20" value="'+esc(who())+'" placeholder="مثلاً علی"><div class="hint">وقتی چند نفر با هم ثبت می‌کنید، با این نام مشخص می‌شود هر ثبت از کیست. فقط روی همین دستگاه ذخیره می‌شود.</div></div><div class="card"><label style="margin-top:0">واحد پول</label><select id="s_unit"><option'+(unit()==='تومان'?' selected':'')+'>تومان</option><option'+(unit()==='ریال'?' selected':'')+'>ریال</option></select></div><div class="card"><h2>اشخاص</h2><p class="mut" style="font-size:12.5px;margin:0 0 6px">برای مشخص‌کردن اینکه یک هزینه برای چه کسی بوده است (اختیاری).</p>'+(S.persons.length?S.persons.map(p=>'<div class="row" data-act="editPerson" data-id="'+esc(p.id)+'" style="cursor:pointer"><span>👤 '+esc(p.name)+'</span><span class="chev">‹</span></div>').join(''):'<div class="empty">هنوز شخصی اضافه نشده است.</div>')+'<div class="btns"><button class="btn sm" data-act="addPerson">+ شخص جدید</button></div></div><div class="card"><button class="btn block" data-act="exportFull">📥 خروجی کامل Excel</button><div style="height:8px"></div><button class="btn block" data-act="syncNow">🔄 همگام‌سازی الان</button><div style="height:8px"></div><button class="btn block" data-act="restoreLocal">♻️ بازیابی نسخه‌ی محلی (قبل از تعارض)</button></div><div class="card"><button class="btn danger block" data-act="doLogout">خروج از حساب</button><p class="mut" style="font-size:12.5px">با خروج، داده‌های این دستگاه پاک می‌شود (داده در سرور می‌ماند).</p></div>')}
 
 /* ---------- reports ---------- */
-function repInit(){if(!ui.rep){const r=monthRange(g2j(todayISO()).slice(0,2));ui.rep={from:r[0],to:r[1],type:'',acc:'',cat:'',sub:'',job:'',person:''}}return ui.rep}
-function reportBase(){const f=repInit();return S.tx.filter(t=>t.date>=f.from&&t.date<=f.to&&(!f.type||t.type===f.type)&&(!f.acc||t.acc===f.acc||t.acc2===f.acc)&&(!f.cat||t.cat===f.cat)&&(!f.sub||t.sub===f.sub)&&(!f.job||t.job===f.job)&&(!f.person||(f.person==='__none'?(t.type==='exp'&&!t.person):t.person===f.person)))}
+function repInit(){if(!ui.rep){const r=monthRange(g2j(todayISO()).slice(0,2));ui.rep={from:r[0],to:r[1],type:'',acc:'',cat:'',sub:'',job:'',person:'',by:''}}return ui.rep}
+function reportBase(){const f=repInit();return S.tx.filter(t=>t.date>=f.from&&t.date<=f.to&&(!f.type||t.type===f.type)&&(!f.acc||t.acc===f.acc||t.acc2===f.acc)&&(!f.cat||t.cat===f.cat)&&(!f.sub||t.sub===f.sub)&&(!f.job||t.job===f.job)&&(!f.person||(f.person==='__none'?(t.type==='exp'&&!t.person):t.person===f.person))&&(!f.by||(f.by==='__none'?!t.by:t.by===f.by)))}
 function reportRows(list){return txRows(list,S,true)}
 function subOpts(sel){return'<option value="">همه</option>'+S.subs.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===sel?' selected':'')+'>'+esc(catName(x.cat)+' › '+x.name)+'</option>').join('')}
 function rRep(){const f=repInit();
  const opt=(arr,sel,all)=>'<option value="">'+all+'</option>'+arr.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===sel?' selected':'')+'>'+esc(x.name)+'</option>').join('');
  $('view').innerHTML='<div class="card" id="repf"><h2>فیلتر گزارش</h2><label style="margin-top:0">از تاریخ</label>'+dateField('r_from',f.from)+'<label>تا تاریخ</label>'+dateField('r_to',f.to)
- +'<div class="btns" style="margin:4px 0 0"><button class="btn sm" data-act="repRange" data-v="m0">این ماه</button><button class="btn sm" data-act="repRange" data-v="m1">ماه قبل</button><button class="btn sm" data-act="repRange" data-v="m3">۳ ماه اخیر</button><button class="btn sm" data-act="repRange" data-v="y">امسال</button></div><details id="r_more"'+((f.type||f.acc||f.cat||f.sub||f.job||f.person)?' open':'')+'><summary style="cursor:pointer;margin-top:12px;color:var(--pri);font-weight:600">فیلترهای بیشتر (نوع، حساب، دسته، شخص، کار)</summary><label>نوع</label><select id="r_type" data-rep><option value="">همه</option><option value="exp"'+(f.type==='exp'?' selected':'')+'>هزینه</option><option value="inc"'+(f.type==='inc'?' selected':'')+'>درآمد</option><option value="trf"'+(f.type==='trf'?' selected':'')+'>انتقال</option></select>'
- +'<label>حساب</label><select id="r_acc" data-rep>'+opt(S.accounts,f.acc,'همه')+'</select><label>دسته</label><select id="r_cat" data-rep>'+opt(S.cats,f.cat,'همه')+'</select><label>زیردسته</label><select id="r_sub" data-rep>'+subOpts(f.sub)+'</select><label>شخص</label><select id="r_person" data-rep><option value="">همه</option><option value="__none"'+(f.person==='__none'?' selected':'')+'>هزینه‌های بدون شخص</option>'+S.persons.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===f.person?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select><label>کار / پروژه</label><select id="r_job" data-rep>'+opt(S.jobs,f.job,'همه')+'</select></details>'
+ +'<div class="btns" style="margin:4px 0 0"><button class="btn sm" data-act="repRange" data-v="m0">این ماه</button><button class="btn sm" data-act="repRange" data-v="m1">ماه قبل</button><button class="btn sm" data-act="repRange" data-v="m3">۳ ماه اخیر</button><button class="btn sm" data-act="repRange" data-v="y">امسال</button></div><details id="r_more"'+((f.type||f.acc||f.cat||f.sub||f.job||f.person||f.by)?' open':'')+'><summary style="cursor:pointer;margin-top:12px;color:var(--pri);font-weight:600">فیلترهای بیشتر (نوع، حساب، دسته، شخص، کار)</summary><label>نوع</label><select id="r_type" data-rep><option value="">همه</option><option value="exp"'+(f.type==='exp'?' selected':'')+'>هزینه</option><option value="inc"'+(f.type==='inc'?' selected':'')+'>درآمد</option><option value="trf"'+(f.type==='trf'?' selected':'')+'>انتقال</option></select>'
+ +'<label>حساب</label><select id="r_acc" data-rep>'+opt(S.accounts,f.acc,'همه')+'</select><label>دسته</label><select id="r_cat" data-rep>'+opt(S.cats,f.cat,'همه')+'</select><label>زیردسته</label><select id="r_sub" data-rep>'+subOpts(f.sub)+'</select><label>شخص</label><select id="r_person" data-rep><option value="">همه</option><option value="__none"'+(f.person==='__none'?' selected':'')+'>هزینه‌های بدون شخص</option>'+S.persons.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===f.person?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select><label>کار / پروژه</label><select id="r_job" data-rep>'+opt(S.jobs,f.job,'همه')+'</select>'+(byList().length?'<label>ثبت‌کننده</label><select id="r_by" data-rep><option value="">همه</option>'+byList().map(x=>'<option value="'+esc(x)+'"'+(x===f.by?' selected':'')+'>'+esc(x)+'</option>').join('')+'<option value="__none"'+(f.by==='__none'?' selected':'')+'>بدون ثبت‌کننده</option></select>':'')+'</details>'
  +'<div class="btns"><button class="btn pri" data-act="exportRep">📥 خروجی Excel</button><button class="btn" data-act="clearRep">پاک‌کردن فیلتر</button></div></div><div id="repres"></div>';
  repRes()}
 function repRes(){const list=reportBase(),sm=sums(list),rows=reportRows(list);
@@ -575,14 +600,16 @@ function repRes(){const list=reportBase(),sm=sums(list),rows=reportRows(list);
  if(feeS>0)bc['exp|__fee']={type:'exp',cat:'__fee',sum:feeS,n:feeN};
  const cats=Object.keys(bc).map(k=>bc[k]).sort((a,b)=>b.sum-a.sum),mx=Math.max(1,...cats.map(c=>c.sum)),ms=Object.keys(bm).sort(),mmx=Math.max(1,...ms.map(m=>Math.max(bm[m].inc,bm[m].exp)));
  const subRows=c=>{const k=c.type+'|'+c.cat,l=Object.keys(bsub).map(x=>bsub[x]).filter(x=>x.key===k).sort((a,b)=>b.sum-a.sum);if(!l.length)return'';const rest=c.sum-l.reduce((q,x)=>q+x.sum,0),rw=(n,m,v)=>'<div class="row" style="padding:3px 0;border:0;margin-inline-start:14px;font-size:13px"><span class="mut">↳ '+n+(m?' <small>'+m+'</small>':'')+'</span><span>'+v+'</span></div>';return l.map(x=>rw(esc(subName(x.sub)||'—'),faD(x.n),fa(x.sum))).join('')+(rest>0?rw('بدون زیردسته','',fa(rest)):'')};
- let h='<div class="grid2"><div class="card stat"><small>جمع درآمد</small><b class="inc">'+fa(sm.inc)+'</b></div><div class="card stat"><small>جمع هزینه</small><b class="exp">'+fa(sm.exp)+'</b></div></div><div class="card"><div class="row" style="border:0"><span>خالص ('+faD(list.length)+' تراکنش)</span><b class="'+(sm.inc-sm.exp<0?'exp':'inc')+'">'+fa(sm.inc-sm.exp)+'</b></div></div>'+(function(f){return f.type||f.cat||f.sub||f.job||f.person||f.acc?'':finCard(f.from,f.to)})(repInit());
+ let h='<div class="grid2"><div class="card stat"><small>جمع درآمد</small><b class="inc">'+fa(sm.inc)+'</b></div><div class="card stat"><small>جمع هزینه</small><b class="exp">'+fa(sm.exp)+'</b></div></div><div class="card"><div class="row" style="border:0"><span>خالص ('+faD(list.length)+' تراکنش)</span><b class="'+(sm.inc-sm.exp<0?'exp':'inc')+'">'+fa(sm.inc-sm.exp)+'</b></div></div>'+(function(f){return f.type||f.cat||f.sub||f.job||f.person||f.acc||f.by?'':finCard(f.from,f.to)})(repInit());
  if(ms.length>1)h+='<div class="card"><h2>روند ماهانه</h2><div class="chart">'+ms.map(m=>'<div class="c"><div class="cb"><i style="height:'+Math.round(bm[m].inc/mmx*90)+'px;background:var(--inc)"></i><i style="height:'+Math.round(bm[m].exp/mmx*90)+'px;background:var(--exp)"></i></div><small>'+faD(m.slice(2))+'</small></div>').join('')+'</div><small class="mut"><span class="inc">■</span> درآمد <span class="exp">■</span> هزینه</small></div>';
  if(cats.length)h+='<div class="card"><h2>به تفکیک دسته</h2>'+cats.map(c=>'<div style="margin:10px 0"><div class="row" style="border:0;padding:0"><span>'+esc(c.cat==='__fee'?'کارمزد انتقال':catName(c.cat))+' <small class="mut">'+(c.type==='inc'?'درآمد':'هزینه')+' · '+faD(c.n)+'</small></span><b class="'+c.type+'">'+fa(c.sum)+'</b></div><div class="bar"><i style="width:'+Math.round(c.sum/mx*100)+'%;background:var(--'+c.type+')"></i></div>'+subRows(c)+'</div>').join('')+'</div>';
+ {const bb={};list.forEach(t=>{if(t.type==='trf')return;const k=t.by||'';bb[k]=bb[k]||{k:k,n:0,inc:0,exp:0};bb[k].n++;if(t.type==='inc')bb[k].inc+=+t.amount||0;else bb[k].exp+=+t.amount||0});const bl=Object.keys(bb).map(k=>bb[k]);
+ if(bl.length>=2&&bl.some(x=>x.k))h+='<div class="card"><h2>به تفکیک ثبت‌کننده</h2>'+bl.sort((a,b)=>b.exp-a.exp).map(x=>'<div class="row"><span>✍️ '+esc(x.k||'بدون ثبت‌کننده')+' <small class="mut">('+faD(x.n)+' ثبت)</small></span><span><span class="inc">+'+fa(x.inc)+'</span> · <span class="exp">−'+fa(x.exp)+'</span></span></div>').join('')+'</div>'}
  const pl=Object.keys(bp).map(k=>bp[k]).sort((a,b)=>b.sum-a.sum);if(S.persons.length&&pl.length){const pm=Math.max(1,...pl.map(x=>x.sum));h+='<div class="card"><h2>هزینه به تفکیک شخص</h2>'+pl.map(x=>'<div style="margin:10px 0"><div class="row" style="border:0;padding:0"><span>'+(x.p?'👤 '+esc(personName(x.p)):'بدون شخص')+' <small class="mut">'+faD(x.n)+'</small></span><b class="exp">'+fa(x.sum)+'</b></div><div class="bar"><i style="width:'+Math.round(x.sum/pm*100)+'%;background:var(--exp)"></i></div></div>').join('')+'</div>'}
  h+=lcReport(repInit());
  h+='<div class="card"><h2>تراکنش‌ها</h2>'+(rows.length?rows.slice(0,200).map(r=>txRowHtml(r.t)).join('')+(rows.length>200?'<div class="empty">۲۰۰ مورد اول نمایش داده شد؛ فایل Excel همه‌ی '+faD(rows.length)+' مورد را دارد.</div>':''):'<div class="empty">موردی با این فیلتر نیست.</div>')+'</div>';
  $('repres').innerHTML=h}
-function repUpdate(){const f=repInit();f.from=getDate('r_from');f.to=getDate('r_to');if(f.to<f.from){const t=f.from;f.from=f.to;f.to=t}f.type=$('r_type').value;f.acc=$('r_acc').value;f.cat=$('r_cat').value;f.sub=$('r_sub').value;f.job=$('r_job').value;f.person=$('r_person').value;repRes()}
+function repUpdate(){const f=repInit();f.from=getDate('r_from');f.to=getDate('r_to');if(f.to<f.from){const t=f.from;f.from=f.to;f.to=t}f.type=$('r_type').value;f.acc=$('r_acc').value;f.cat=$('r_cat').value;f.sub=$('r_sub').value;f.job=$('r_job').value;f.person=$('r_person').value;if($('r_by'))f.by=$('r_by').value;repRes()}
 
 /* ---------- export ---------- */
 function download(u8,name){const b=new Blob([u8],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)}
@@ -687,6 +714,7 @@ const A={
   if(!name)return $('l_err').textContent='عنوان وام را بنویسید.';if(cnt<1||cnt>600)return $('l_err').textContent='تعداد اقساط را درست وارد کنید.';if(inst<=0)return $('l_err').textContent='مبلغ قسط را وارد کنید.';if(pre>cnt)return $('l_err').textContent='اقساط پرداخت‌شده بیشتر از کل اقساط است.';
   const o={kind:'taken',pre:pre,name:name,who:$('l_who').value.trim(),amount:amt,date:getDate('l_date'),acc:$('l_acc').value,count:cnt,inst:inst,first:getDate('l_first'),note:$('l_note').value.trim()};
   if(d.id)Object.assign(S.loans.find(x=>x.id===d.id),o);else S.loans.push(Object.assign({id:uid(),pays:[]},o));closeModal();save();renderAll()},
+ saveWho:()=>{const v=($('w_name').value||'').trim().slice(0,20);try{localStorage.setItem('hesab-who',v);localStorage.setItem('hesab-who-asked','1')}catch(e){}closeModal();renderAll()},skipWho:()=>{try{localStorage.setItem('hesab-who-asked','1')}catch(e){}closeModal();if(ui.tab==='home')renderAll()},whoOpen:()=>whoDialog(),whoNo:()=>{try{localStorage.setItem('hesab-who-asked','1')}catch(e){}renderAll()},
  delLoan:d=>{if(confirm('وام حذف شود؟')){const ll=S.loans.find(x=>x.id===d.id),ids=(ll&&ll.pays||[]).map(p=>p.tx).filter(Boolean);if(ids.length)S.tx=S.tx.filter(t=>ids.indexOf(t.id)<0);S.loans=S.loans.filter(x=>x.id!==d.id);closeModal();save();renderAll()}},
  addLoanPay:d=>{const l=S.loans.find(q=>q.id===d.id),n=parseAmt($('p_amt').value);if(n<=0)return $('p_err').textContent='مبلغ را وارد کنید.';const pid=uid(),pd=getDate('p_date'),pa=$('p_acc').value,li=loanInfo(l),ip=li.total>0&&li.interest>0?Math.min(n,Math.round(n*li.interest/li.total)):0,pay={id:pid,date:pd,amount:n,acc:pa,intr:pa?ip:0};if(pa&&ip>0){const cat=catObj('c_inst')?'c_inst':(S.cats.find(c=>c.kind==='exp')||{}).id||'';const tid=uid();S.tx.push({id:tid,type:'exp',date:pd,amount:ip,acc:pa,acc2:'',cat:cat,sub:'',note:'سود و کارمزد قسط وام '+l.name,job:'',fee:0,person:'',loan:l.id});pay.tx=tid}(l.pays=l.pays||[]).push(pay);save();renderAll();loanView(d.id)},
  delLoanPay:d=>{const l=S.loans.find(q=>q.id===d.id);const pp=l.pays.find(p=>p.id===d.p);if(pp&&pp.tx)S.tx=S.tx.filter(t=>t.id!==pp.tx);l.pays=l.pays.filter(p=>p.id!==d.p);save();renderAll();loanView(d.id)},
@@ -733,7 +761,8 @@ document.addEventListener('change',e=>{const t=e.target,dt=t.closest('.dt');
  if(ui.tab==='rep'&&(dt&&dt.closest('#repf')||t.hasAttribute('data-rep')))repUpdate();
  if(t.id==='t_cat')fillSub('');
  if(t.id==='d_nodue')$('d_duew').hidden=t.checked;
- if(t.id==='s_unit'){S.settings.unit=t.value;save()}});
+ if(t.id==='s_unit'){S.settings.unit=t.value;save()}
+ if(t.id==='s_who'){try{localStorage.setItem('hesab-who',t.value.trim().slice(0,20))}catch(x){}}});
 
 /* ---------- boot ---------- */
 $('lf').addEventListener('submit',async e=>{e.preventDefault();const b=$('lb');b.disabled=true;$('lerr').textContent='';
@@ -743,6 +772,8 @@ async function startApp(){
  S=normalize(await dbGet('state'));META=Object.assign({dirty:false,rev:null,synced:false,uid:null},(await dbGet('meta'))||{});
  if(META.uid&&SESSION.uid&&META.uid!==SESSION.uid){await dbClear();S=normalize(null);META={dirty:false,rev:null,synced:false,uid:null}}
  META.uid=SESSION.uid;await dbSet('meta',META);net='unk';
+ if(META.dirty){const n0=Date.now();COLS.forEach(k=>(S[k]||[]).forEach(r=>{if(!r.ts)r.ts=n0}))}
+ LASTSIG=buildSig();
  $('login').hidden=true;$('app').hidden=false;setStatus();renderAll();
  if(sharePending){const st=sharePending;sharePending='';addSms(st);setTimeout(inboxDialog,50)}
  if(!_started){_started=true;
