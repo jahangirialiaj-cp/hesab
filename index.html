@@ -32,6 +32,7 @@ nav button.on{color:var(--pri);font-weight:700}
 .stat small{color:var(--mut);display:block;font-size:12px}
 .stat b{font-size:17px}
 .big{font-size:26px;font-weight:800}
+.pie{min-width:0;padding:12px 10px}.pie h2{font-size:14px;text-align:center;margin:0 0 8px}.pl{display:grid;grid-template-columns:10px 1fr auto;gap:2px 6px;align-items:center;font-size:12.5px;margin:4px 0}.pl .dot{width:10px;height:10px;border-radius:50%}.pl .pn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.pl .pa{grid-column:2/4;font-size:11.5px;margin-top:-2px}
 .inc{color:var(--inc)}.exp{color:var(--exp)}.trf{color:var(--mut)}
 .mut{color:var(--mut)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--bd);background:var(--card);cursor:pointer;font-weight:600}
@@ -321,8 +322,8 @@ function loanDialog(id){const l=id?S.loans.find(x=>x.id===id):{kind:'taken',name
 function loanView(id){const l=S.loans.find(x=>x.id===id);if(!l)return;const i=loanInfo(l),g=l.kind==='given',t=todayISO();
  openModal('<h3>'+esc(l.name)+'</h3><small class="mut">'+(g?'وام داده‌شده':'وام دریافتی')+(l.who?' · '+esc(l.who):'')+' · '+faD(jstr(l.date))+'</small><div class="grid2" style="margin:12px 0"><div class="stat"><small>مبلغ وام</small><b>'+fa(l.amount)+'</b></div><div class="stat"><small>کل بازپرداخت</small><b>'+fa(i.total)+'</b></div><div class="stat"><small>سود و کارمزد</small><b>'+fa(i.interest)+'</b></div><div class="stat"><small>مانده</small><b class="'+(g?'inc':'exp')+'">'+fa(i.rem)+'</b></div></div>'+(l.note?'<p class="mut">'+esc(l.note)+'</p>':'')
  +'<div class="card"><h2>جدول اقساط ('+faD(i.n)+' از '+faD(l.count)+')</h2>'+i.sch.map((d,k)=>'<div class="row"><span>قسط '+faD(k+1)+' · '+faD(jstr(d))+'</span><span>'+fa(l.inst)+' '+(k<i.n?'<span class="pill">پرداخت‌شده</span>':(d<t?'<span class="pill red">عقب‌افتاده</span>':''))+'</span></div>').join('')+'</div>'
- +'<div class="card"><h2>'+(g?'دریافت‌ها':'پرداخت‌ها')+'</h2>'+((l.pays||[]).map(p=>'<div class="row"><span>'+faD(jstr(p.date))+(p.acc?' · '+esc(accName(p.acc)):'')+'</span><span><b>'+fa(p.amount)+'</b> <button class="btn sm danger" data-act="delLoanPay" data-id="'+esc(l.id)+'" data-p="'+esc(p.id)+'">حذف</button></span></div>').join('')||'<div class="empty">هنوز ثبت نشده.</div>')+'</div>'
- +'<div class="card"><h2>ثبت '+(g?'دریافت':'پرداخت')+' قسط</h2><label style="margin-top:0">مبلغ</label><input id="p_amt" inputmode="numeric" value="'+(i.rem>0?esc(String(Math.min(+l.inst||0,i.rem))):'')+'"><label>تاریخ</label>'+dateField('p_date',t)+'<label>حساب (اختیاری)</label><select id="p_acc"><option value="">بدون ثبت در حساب</option>'+S.accounts.filter(a=>!a.archived).map(a=>'<option value="'+esc(a.id)+'"'+(a.id===l.acc?' selected':'')+'>'+esc(a.name)+'</option>').join('')+'</select><div class="hint">با انتخاب حساب، کل قسط از موجودی کم می‌شود؛ اما فقط بخش سود و کارمزد آن به‌عنوان هزینه (دسته‌ی «اقساط») در گزارش‌ها می‌آید و بخش اصل، بازپرداخت بدهی است.</div><div class="err" id="p_err"></div><button class="btn pri block" data-act="addLoanPay" data-id="'+esc(l.id)+'" style="margin-top:8px">ثبت</button></div>'
+ +'<div class="card"><h2>'+(g?'دریافت‌ها':'پرداخت‌ها')+'</h2>'+((l.pays||[]).map(p=>'<div class="row"><span>'+faD(jstr(p.date))+(p.acc?' · '+esc(accName(p.acc)):'')+'</span><span><b>'+fa(p.amount)+'</b>'+(p.pen>0?' <small class="exp">+ جریمه '+fa(p.pen)+'</small>':'')+' <button class="btn sm danger" data-act="delLoanPay" data-id="'+esc(l.id)+'" data-p="'+esc(p.id)+'">حذف</button></span></div>').join('')||'<div class="empty">هنوز ثبت نشده.</div>')+'</div>'
+ +'<div class="card"><h2>ثبت '+(g?'دریافت':'پرداخت')+' قسط</h2><label style="margin-top:0">مبلغ</label><input id="p_amt" inputmode="numeric" value="'+(i.rem>0?esc(String(Math.min(+l.inst||0,i.rem))):'')+'">'+(g?'':'<label>جریمه‌ی دیرکرد <small class="mut">(اختیاری)</small></label><input id="p_pen" inputmode="numeric" placeholder="۰"><div class="hint">اگر قسط را دیر پرداخت کرده‌اید و بانک جریمه گرفته، اینجا بنویسید. جریمه از مانده‌ی وام کم نمی‌شود؛ جداگانه هزینه حساب می‌شود.</div>')+'<label>تاریخ</label>'+dateField('p_date',t)+'<label>حساب (اختیاری)</label><select id="p_acc"><option value="">بدون ثبت در حساب</option>'+S.accounts.filter(a=>!a.archived).map(a=>'<option value="'+esc(a.id)+'"'+(a.id===l.acc?' selected':'')+'>'+esc(a.name)+'</option>').join('')+'</select><div class="hint">با انتخاب حساب، کل قسط از موجودی کم می‌شود؛ اما فقط بخش سود و کارمزد آن به‌عنوان هزینه (دسته‌ی «اقساط») در گزارش‌ها می‌آید و بخش اصل، بازپرداخت بدهی است.</div><div class="err" id="p_err"></div><button class="btn pri block" data-act="addLoanPay" data-id="'+esc(l.id)+'" style="margin-top:8px">ثبت</button></div>'
  +'<div class="btns"><button class="btn" data-act="editLoan" data-id="'+esc(l.id)+'">ویرایش</button><button class="btn" data-act="closeModal">بستن</button></div>')}
 const chqPill=c=>c.st==='c'?'<span class="pill">پاس‌شده</span>':c.st==='b'?'<span class="pill red">برگشتی</span>':c.st==='x'?'<span class="pill">باطل</span>':(c.due&&c.due<todayISO()?'<span class="pill red">سررسید گذشته</span>':'<span class="pill">در انتظار</span>');
 function rChq(){const dir=ui.ctab,l=S.cheques.filter(c=>c.dir===dir),pend=l.filter(c=>c.st==='p').sort((a,b)=>(a.due||'')<(b.due||'')?-1:1),rest=l.filter(c=>c.st!=='p').sort((a,b)=>(a.due||'')<(b.due||'')?1:-1),t=todayISO(),w=isoAdd(t,7);
@@ -430,10 +431,16 @@ async function ensureToken(force){
 function forceLogout(){SESSION=null;try{localStorage.removeItem(SKEY)}catch(e){}showLogin('نشست شما منقضی شد؛ دوباره وارد شوید. داده‌های این دستگاه حفظ شده است.')}
 async function rest(method,path,body,extra,retry){
  const tok=await ensureToken();let r;
- try{r=await fetch(SB_URL+'/rest/v1/'+path,{method:method,cache:'no-store',headers:Object.assign({apikey:SB_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json'},extra||{}),body:body==null?undefined:(typeof body==='string'?body:JSON.stringify(body))})}catch(e){throw{code:'net'}}
+ const bs=body==null?'':(typeof body==='string'?body:JSON.stringify(body));
+ try{r=await fetch(SB_URL+'/rest/v1/'+path,{method:method,cache:'no-store',headers:Object.assign({apikey:SB_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json'},extra||{}),body:body==null?undefined:bs})}catch(e){throw{code:'net'}}
  if(r.status===401&&!retry){await ensureToken(true);return rest(method,path,body,extra,true)}
  if(!r.ok)throw{code:'http',status:r.status};
- return r.json()}
+ const tx=await r.text();useAdd(bs.length,tx.length);return tx?JSON.parse(tx):null}
+let USE=null;
+function useGet(){try{const m=g2j(todayISO()).slice(0,2).join('-');if(!USE)USE=JSON.parse(localStorage.getItem('hesab-use')||'null')||{};if(USE.m!==m)USE={m:m,up:0,down:0,n:0}}catch(e){USE=USE&&USE.m?USE:{m:'',up:0,down:0,n:0}}return USE}
+function useAdd(u,d){const q=useGet();q.up+=u+600;q.down+=d+300;q.n++;try{localStorage.setItem('hesab-use',JSON.stringify(q))}catch(e){}}
+function kb(n){return n<1048576?faD(Math.max(1,Math.round(n/1024)))+' کیلوبایت':faD((n/1048576).toFixed(1))+' مگابایت'}
+function pollSec(){try{const v=localStorage.getItem('hesab-poll');return v==null?60:+v}catch(e){return 60}}
 async function doLogin(user,pass){
  if(!cfgOk())throw{msg:'آدرس Supabase هنوز در برنامه تنظیم نشده است.'};
  const email=user.indexOf('@')>0?user.trim():user.trim().toLowerCase()+'@'+USER_DOMAIN;let r;
@@ -451,7 +458,7 @@ async function logout(){
 const COLS=['accounts','cats','subs','persons','inbox','loans','cheques','tx','debts','jobs','budgets'],STAMPED=['tx','debts','loans','cheques'];
 let LASTSIG=null,_mb=[-1,false];
 function rid(k,r){return k==='budgets'?'b_'+r.cat:r.id}
-function sigOf(r){const o=Object.assign({},r);delete o.ts;delete o.by;return JSON.stringify(o)}
+function sigOf(r){const o=Object.assign({},r);delete o.ts;delete o.by;delete o.sv;return JSON.stringify(o)}
 function who(){try{return(localStorage.getItem('hesab-who')||'').trim()}catch(e){return''}}
 function buildSig(){const m={};COLS.forEach(k=>(S[k]||[]).forEach(r=>{m[k+'|'+rid(k,r)]=sigOf(r)}));m.__st=JSON.stringify(S.settings);return m}
 function stampChanges(){if(!S)return;if(!LASTSIG)LASTSIG=buildSig();
@@ -475,7 +482,7 @@ function askConflict(first){return new Promise(res=>{
  $('cfc').innerHTML='<h3>'+(first?'داده‌ی این دستگاه و سرور متفاوت است':'تعارض در همگام‌سازی')+'</h3><p class="mut">'+(first?'در این دستگاه تغییراتی ثبت شده که هنوز ارسال نشده و روی سرور هم داده وجود دارد.':'همین داده در دستگاه دیگری هم تغییر کرده و با تغییرات این دستگاه فرق دارد.')+' کدام نسخه نگه داشته شود؟</p><p class="mut" style="font-size:13px">نسخه‌ی این دستگاه در هر حال در «بیشتر ← تنظیمات ← بازیابی نسخه‌ی محلی» نگه داشته می‌شود.</p><div class="btns"><button class="btn pri" id="cf_local">نگه‌داشتن نسخه‌ی این دستگاه</button><button class="btn" id="cf_server">گرفتن نسخه‌ی سرور</button></div>';
  $('cf').hidden=false;
  $('cf_local').onclick=()=>{$('cf').hidden=true;res(true)};$('cf_server').onclick=()=>{$('cf').hidden=true;res(false)}})}
-async function syncCore(){
+async function syncClassic(){
  if(!SESSION)return;const uidv=SESSION.uid;let clash=false,merged=false;
  for(let at=0;at<6;at++){
   const head=await rest('GET',TABLE+'?select=updated_at&user_id=eq.'+uidv);const row=head[0];
@@ -489,15 +496,63 @@ async function syncCore(){
     S=mergeStates(S,normalize(full.data));LASTSIG=buildSig();LV++;merged=true;META.rev=full.updated_at;META.synced=true;await dbSet('state',S)}
    else{S=normalize(full.data);LASTSIG=buildSig();LV++;META.rev=full.updated_at;META.synced=true;META.dirty=false;await dbSet('state',S);await dbSet('meta',META);renderAll();return}}
   const snap=LV,json=JSON.stringify(S);let res;
-  if(META.rev==null)res=await rest('POST',TABLE+'?on_conflict=user_id','{"user_id":"'+uidv+'","data":'+json+'}',{Prefer:'resolution=merge-duplicates,return=representation'});
-  else res=await rest('PATCH',TABLE+'?user_id=eq.'+uidv+'&updated_at=eq.'+encodeURIComponent(META.rev),'{"data":'+json+'}',{Prefer:'return=representation'});
+  if(META.rev==null)res=await rest('POST',TABLE+'?on_conflict=user_id&select=updated_at','{"user_id":"'+uidv+'","data":'+json+'}',{Prefer:'resolution=merge-duplicates,return=representation'});
+  else res=await rest('PATCH',TABLE+'?select=updated_at&user_id=eq.'+uidv+'&updated_at=eq.'+encodeURIComponent(META.rev),'{"data":'+json+'}',{Prefer:'return=representation'});
   if(!res.length){clash=true;META.synced=false;continue}
   META.rev=res[0].updated_at;META.synced=true;META.dirty=(LV!==snap);await dbSet('meta',META);if(merged&&!modalOpen)renderAll();return}
  throw{code:'http',status:409}}
+/* --- همگام‌سازی کم‌حجم: فقط تغییرات رد و بدل می‌شود (نیازمند تکه ۴ در Supabase) --- */
+let DELTA=null,RECV={},lastSyncAt=0;
+function buildDelta(first){const since=first?0:(META.pts||0),cols={},del={};let n=0;
+ COLS.forEach(k=>{const a=(S[k]||[]).filter(r=>(r.ts||0)>=since&&RECV[k+'|'+rid(k,r)]!==(r.ts||0));if(a.length){cols[k]=a;n+=a.length}});
+ Object.keys(S.del||{}).forEach(id=>{if(S.del[id]>=since){del[id]=S.del[id];n++}});
+ const d={cols:cols,del:del};if(S.sts&&S.sts>=since||since===0){d.settings=S.settings;d.sts=S.sts||1;n++}
+ return{d:d,n:n}}
+function applyChanges(res){let ch=false;if(!S.del)S.del={};
+ const D=res.del||{};Object.keys(D).forEach(id=>{const t=D[id];if(!(S.del[id]>=t))S.del[id]=t;
+  const k=id.split('|')[0],i=id.slice(k.length+1);if(COLS.indexOf(k)<0)return;
+  const n=(S[k]||[]).length;S[k]=(S[k]||[]).filter(r=>!(rid(k,r)===i&&t>=(r.ts||0)));if(S[k].length!==n)ch=true});
+ const C=res.cols||{};Object.keys(C).forEach(k=>{if(COLS.indexOf(k)<0)return;if(!S[k])S[k]=[];
+  C[k].forEach(e=>{const id=rid(k,e),tk=k+'|'+id;if(S.del[tk]&&S.del[tk]>=(e.ts||0))return;
+   const j=S[k].findIndex(r=>rid(k,r)===id);
+   if(j<0){S[k].push(e);RECV[tk]=e.ts||0;ch=true;delete S.del[tk]}
+   else if((e.ts||0)>(S[k][j].ts||0)){S[k][j]=e;RECV[tk]=e.ts||0;ch=true}})});
+ if(res.settings&&(res.settings.sts||0)>(S.sts||0)){S.settings=res.settings.settings;S.sts=res.settings.sts;ch=true}
+ return ch}
+async function syncDelta(){
+ const uidv=SESSION.uid;
+ for(let at=0;at<4;at++){
+  const snapTs=Date.now();
+  if(META.srev!=null&&!META.dirty){
+   const h=await rest('GET',TABLE+'?select=srev&user_id=eq.'+uidv);
+   if(h&&h[0]&&h[0].srev===META.srev){DELTA=true;return}
+   if(!h||!h.length)META.srev=null}
+  const first=META.srev==null,snap=LV;let dl={cols:{},del:{}};
+  if(META.dirty)dl=buildDelta(first).d;
+  const res=await rest('POST','rpc/hesab_sync',{p_delta:dl,p_since:first?null:META.srev});
+  DELTA=true;
+  if(res&&res.reset){META.srev=null;continue}
+  const edited=(LV!==snap);let changed=false;
+  if(res.full){const was=META.dirty||edited;
+   if(was){await dbSet('localBackup',{at:Date.now(),state:S});S=mergeStates(S,normalize(res.data))}else S=normalize(res.data);
+   RECV={};changed=true;
+   if(!(res.data&&res.data.accounts)){LASTSIG=buildSig();LV++;META.srev=res.srev;META.pts=0;META.dirty=true;META.synced=true;await dbSet('state',S);await dbSet('meta',META);continue}}
+  else changed=applyChanges(res);
+  LASTSIG=buildSig();if(changed)LV++;
+  META.srev=res.srev;META.pts=snapTs;META.dirty=edited;META.synced=true;
+  await dbSet('state',S);await dbSet('meta',META);
+  if(changed&&!modalOpen)renderAll();return}
+ throw{code:'http',status:409}}
+async function syncCore(){
+ if(!SESSION)return;
+ if(DELTA!==false){
+  try{return await syncDelta()}
+  catch(e){if(DELTA===null&&e&&e.code==='http'&&(e.status===400||e.status===404||e.status===406)&&META.srev==null){DELTA=false}else throw e}}
+ return syncClassic()}
 async function sync(){
  if(!SESSION||!S)return;if(modalOpen){pendingSync=true;return}
  if(syncing){again=true;return}
- syncing=true;setStatus('sync');
+ syncing=true;lastSyncAt=Date.now();setStatus('sync');
  try{await syncCore();net='ok'}catch(e){net=(e&&e.code==='net')?'off':(e&&e.code==='noauth')?net:'err'}
  syncing=false;setStatus();
  if(again){again=false;setTimeout(sync,50)}}
@@ -580,8 +635,10 @@ function rCat(){const sec=(k,t)=>'<div class="card"><h2>'+t+'</h2>'+S.cats.filte
  sub('دسته‌بندی‌ها','<p class="mut" style="font-size:13px;margin:0 0 10px">روی هر دسته بزنید تا نام، شکلک و زیردسته‌هایش را ویرایش کنید.</p>'+sec('exp','دسته‌های هزینه')+sec('inc','دسته‌های درآمد'))}
 function rJob(){const jt=jobTotals(S);
  sub('کارها و پروژه‌ها','<div class="card">'+(S.jobs.map(j=>{const t=jt[j.id]||{inc:0,exp:0};return'<div class="row" data-act="jobOpen" data-id="'+esc(j.id)+'" style="cursor:pointer"><div class="l"><b>'+esc(j.name)+(j.status==='done'?' <span class="pill">تمام‌شده</span>':'')+'</b><small>'+esc(j.client||'')+'</small></div><div style="text-align:left"><b class="'+(t.inc-t.exp<0?'exp':'inc')+'">'+fa(t.inc-t.exp)+'</b><br><small class="mut">درآمد '+fa(t.inc)+' · هزینه '+fa(t.exp)+'</small></div></div>'}).join('')||'<div class="empty">کاری ثبت نشده. برای هر کار/پروژه می‌توانید درآمد و هزینه را جدا ببینید.</div>')+'</div>','addJob','+ کار جدید')}
+function syncCard(){const q=useGet(),p=pollSec();
+ return'<div class="card"><h2>همگام‌سازی و مصرف اینترنت</h2><label style="margin-top:0">بررسی تغییرات دیگر دستگاه‌ها</label><select id="s_poll"><option value="60"'+(p===60?' selected':'')+'>هر ۱ دقیقه</option><option value="300"'+(p===300?' selected':'')+'>هر ۵ دقیقه (کم‌مصرف)</option><option value="0"'+(p===0?' selected':'')+'>فقط دستی</option></select><div class="hint">'+(DELTA===true?'حالت کم‌حجم فعال است: فقط تغییرات رد و بدل می‌شود.':DELTA===false?'حالت کامل (قدیمی) فعال است: هر بار کل اطلاعات رد و بدل می‌شود. برای کم‌حجم‌شدن، تکه ۴ را در Supabase اجرا کنید.':'در حال بررسی…')+' ثبت‌های خودتان همیشه بلافاصله ارسال می‌شود.</div><div class="row" style="margin-top:6px"><span>مصرف تقریبی این ماه</span><b>'+kb(q.up+q.down)+'</b></div><div class="hint">ارسال '+kb(q.up)+' · دریافت '+kb(q.down)+' · '+faD(q.n)+' درخواست</div></div>'}
 function rSet(){const bk=!!META.dirty;
- sub('تنظیمات','<div class="card"><label style="margin-top:0">نام شما در این دستگاه <small class="mut">(ثبت‌کننده)</small></label><input id="s_who" maxlength="20" value="'+esc(who())+'" placeholder="مثلاً علی"><div class="hint">وقتی چند نفر با هم ثبت می‌کنید، با این نام مشخص می‌شود هر ثبت از کیست. فقط روی همین دستگاه ذخیره می‌شود.</div></div><div class="card"><label style="margin-top:0">واحد پول</label><select id="s_unit"><option'+(unit()==='تومان'?' selected':'')+'>تومان</option><option'+(unit()==='ریال'?' selected':'')+'>ریال</option></select></div><div class="card"><h2>اشخاص</h2><p class="mut" style="font-size:12.5px;margin:0 0 6px">برای مشخص‌کردن اینکه یک هزینه برای چه کسی بوده است (اختیاری).</p>'+(S.persons.length?S.persons.map(p=>'<div class="row" data-act="editPerson" data-id="'+esc(p.id)+'" style="cursor:pointer"><span>👤 '+esc(p.name)+'</span><span class="chev">‹</span></div>').join(''):'<div class="empty">هنوز شخصی اضافه نشده است.</div>')+'<div class="btns"><button class="btn sm" data-act="addPerson">+ شخص جدید</button></div></div><div class="card"><button class="btn block" data-act="exportFull">📥 خروجی کامل Excel</button><div style="height:8px"></div><button class="btn block" data-act="syncNow">🔄 همگام‌سازی الان</button><div style="height:8px"></div><button class="btn block" data-act="restoreLocal">♻️ بازیابی نسخه‌ی محلی (قبل از تعارض)</button></div><div class="card"><button class="btn danger block" data-act="doLogout">خروج از حساب</button><p class="mut" style="font-size:12.5px">با خروج، داده‌های این دستگاه پاک می‌شود (داده در سرور می‌ماند).</p></div>')}
+ sub('تنظیمات','<div class="card"><label style="margin-top:0">نام شما در این دستگاه <small class="mut">(ثبت‌کننده)</small></label><input id="s_who" maxlength="20" value="'+esc(who())+'" placeholder="مثلاً علی"><div class="hint">وقتی چند نفر با هم ثبت می‌کنید، با این نام مشخص می‌شود هر ثبت از کیست. فقط روی همین دستگاه ذخیره می‌شود.</div><div class="btns" style="margin-top:8px"><button class="btn sm" data-act="renameBy">✏️ تغییر نام ثبت‌کننده در همه‌ی ثبت‌ها</button></div></div><div class="card"><label style="margin-top:0">واحد پول</label><select id="s_unit"><option'+(unit()==='تومان'?' selected':'')+'>تومان</option><option'+(unit()==='ریال'?' selected':'')+'>ریال</option></select></div><div class="card"><h2>اشخاص</h2><p class="mut" style="font-size:12.5px;margin:0 0 6px">برای مشخص‌کردن اینکه یک هزینه برای چه کسی بوده است (اختیاری).</p>'+(S.persons.length?S.persons.map(p=>'<div class="row" data-act="editPerson" data-id="'+esc(p.id)+'" style="cursor:pointer"><span>👤 '+esc(p.name)+'</span><span class="chev">‹</span></div>').join(''):'<div class="empty">هنوز شخصی اضافه نشده است.</div>')+'<div class="btns"><button class="btn sm" data-act="addPerson">+ شخص جدید</button></div></div>'+syncCard()+'<div class="card"><button class="btn block" data-act="exportFull">📥 خروجی کامل Excel</button><div style="height:8px"></div><button class="btn block" data-act="syncNow">🔄 همگام‌سازی الان</button><div style="height:8px"></div><button class="btn block" data-act="restoreLocal">♻️ بازیابی نسخه‌ی محلی (قبل از تعارض)</button></div><div class="card"><button class="btn danger block" data-act="doLogout">خروج از حساب</button><p class="mut" style="font-size:12.5px">با خروج، داده‌های این دستگاه پاک می‌شود (داده در سرور می‌ماند).</p></div>')}
 
 /* ---------- reports ---------- */
 function repInit(){if(!ui.rep){const r=monthRange(g2j(todayISO()).slice(0,2));ui.rep={from:r[0],to:r[1],type:'',acc:'',cat:'',sub:'',job:'',person:'',by:''}}return ui.rep}
@@ -595,6 +652,18 @@ function rRep(){const f=repInit();
  +'<label>حساب</label><select id="r_acc" data-rep>'+opt(S.accounts,f.acc,'همه')+'</select><label>دسته</label><select id="r_cat" data-rep>'+opt(S.cats,f.cat,'همه')+'</select><label>زیردسته</label><select id="r_sub" data-rep>'+subOpts(f.sub)+'</select><label>شخص</label><select id="r_person" data-rep><option value="">همه</option><option value="__none"'+(f.person==='__none'?' selected':'')+'>هزینه‌های بدون شخص</option>'+S.persons.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===f.person?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select><label>کار / پروژه</label><select id="r_job" data-rep>'+opt(S.jobs,f.job,'همه')+'</select>'+(byList().length?'<label>ثبت‌کننده</label><select id="r_by" data-rep><option value="">همه</option>'+byList().map(x=>'<option value="'+esc(x)+'"'+(x===f.by?' selected':'')+'>'+esc(x)+'</option>').join('')+'<option value="__none"'+(f.by==='__none'?' selected':'')+'>بدون ثبت‌کننده</option></select>':'')+'</details>'
  +'<div class="btns"><button class="btn pri" data-act="exportRep">📥 خروجی Excel</button><button class="btn" data-act="clearRep">پاک‌کردن فیلتر</button></div></div><div id="repres"></div>';
  repRes()}
+const PIEC=['#0f766e','#2563eb','#d97706','#9333ea','#db2777','#64748b'];
+function pieCard(ttl,items,cls){const tot=items.reduce((q,x)=>q+x.sum,0);if(!(tot>0))return'';
+ let it=items.slice().sort((a,b)=>b.sum-a.sum);if(it.length>6){const r=it.slice(5).reduce((q,x)=>q+x.sum,0);it=it.slice(0,5).concat([{name:'سایر',sum:r}])}
+ let a0=-Math.PI/2,svg='';const P=(a)=>(Math.cos(a)*50+50).toFixed(2)+' '+(Math.sin(a)*50+50).toFixed(2);
+ it.forEach((x,i)=>{const fr=x.sum/tot,a1=a0+fr*Math.PI*2,col=PIEC[i],pc=Math.round(fr*100),tl=esc(x.name)+': '+fa(x.sum)+' ('+faD(pc)+'٪)';
+  if(fr>=0.9999)svg+='<circle cx="50" cy="50" r="50" fill="'+col+'"><title>'+tl+'</title></circle>';
+  else svg+='<path d="M50 50 L'+P(a0)+' A50 50 0 '+(fr>0.5?1:0)+' 1 '+P(a1)+' Z" fill="'+col+'" stroke="var(--card)" stroke-width="1.5"><title>'+tl+'</title></path>';a0=a1});
+ return'<div class="card pie '+cls+'"><h2>'+ttl+'</h2><svg viewBox="0 0 100 100" role="img" aria-label="'+esc(ttl)+'" style="width:100%;max-width:130px;display:block;margin:0 auto 8px">'+svg+'</svg>'
+ +it.map((x,i)=>'<div class="pl"><span class="dot" style="background:'+PIEC[i]+'"></span><span class="pn">'+esc(x.name)+'</span><b>'+faD(Math.round(x.sum/tot*100))+'٪</b><small class="mut pa">'+fa(x.sum)+'</small></div>').join('')+'</div>'}
+function pieRow(cats){const nm=c=>c.cat==='__fee'?'کارمزد انتقال':catName(c.cat);
+ const a=pieCard('سهم هزینه‌ها',cats.filter(c=>c.type==='exp').map(c=>({name:nm(c),sum:c.sum})),'kexp'),b=pieCard('سهم درآمدها',cats.filter(c=>c.type==='inc').map(c=>({name:nm(c),sum:c.sum})),'kinc');
+ if(!a&&!b)return'';return'<div class="'+(a&&b?'grid2':'')+'" id="pies" style="align-items:start">'+a+b+'</div>'}
 function repRes(){const list=reportBase(),sm=sums(list),rows=reportRows(list);
  const bc={},bm={},bsub={},bp={};let feeN=0,feeS=0;list.forEach(t=>{if(t.type==='trf'){const f=+t.fee||0;if(f>0){feeN++;feeS+=f;const m0=jstr(t.date).slice(0,7);bm[m0]=bm[m0]||{inc:0,exp:0};bm[m0].exp+=f}return}if(t.type==='exp'){const pk=t.person&&personName(t.person)?t.person:'';bp[pk]=bp[pk]||{p:pk,sum:0,n:0};bp[pk].sum+=+t.amount;bp[pk].n++}const k=t.type+'|'+t.cat;bc[k]=bc[k]||{type:t.type,cat:t.cat,sum:0,n:0};bc[k].sum+=+t.amount;bc[k].n++;if(t.sub){const k2=k+'|'+t.sub;bsub[k2]=bsub[k2]||{key:k,sub:t.sub,sum:0,n:0};bsub[k2].sum+=+t.amount;bsub[k2].n++}const m=jstr(t.date).slice(0,7);bm[m]=bm[m]||{inc:0,exp:0};bm[m][t.type]+=+t.amount});
  if(feeS>0)bc['exp|__fee']={type:'exp',cat:'__fee',sum:feeS,n:feeN};
@@ -602,6 +671,7 @@ function repRes(){const list=reportBase(),sm=sums(list),rows=reportRows(list);
  const subRows=c=>{const k=c.type+'|'+c.cat,l=Object.keys(bsub).map(x=>bsub[x]).filter(x=>x.key===k).sort((a,b)=>b.sum-a.sum);if(!l.length)return'';const rest=c.sum-l.reduce((q,x)=>q+x.sum,0),rw=(n,m,v)=>'<div class="row" style="padding:3px 0;border:0;margin-inline-start:14px;font-size:13px"><span class="mut">↳ '+n+(m?' <small>'+m+'</small>':'')+'</span><span>'+v+'</span></div>';return l.map(x=>rw(esc(subName(x.sub)||'—'),faD(x.n),fa(x.sum))).join('')+(rest>0?rw('بدون زیردسته','',fa(rest)):'')};
  let h='<div class="grid2"><div class="card stat"><small>جمع درآمد</small><b class="inc">'+fa(sm.inc)+'</b></div><div class="card stat"><small>جمع هزینه</small><b class="exp">'+fa(sm.exp)+'</b></div></div><div class="card"><div class="row" style="border:0"><span>خالص ('+faD(list.length)+' تراکنش)</span><b class="'+(sm.inc-sm.exp<0?'exp':'inc')+'">'+fa(sm.inc-sm.exp)+'</b></div></div>'+(function(f){return f.type||f.cat||f.sub||f.job||f.person||f.acc||f.by?'':finCard(f.from,f.to)})(repInit());
  if(ms.length>1)h+='<div class="card"><h2>روند ماهانه</h2><div class="chart">'+ms.map(m=>'<div class="c"><div class="cb"><i style="height:'+Math.round(bm[m].inc/mmx*90)+'px;background:var(--inc)"></i><i style="height:'+Math.round(bm[m].exp/mmx*90)+'px;background:var(--exp)"></i></div><small>'+faD(m.slice(2))+'</small></div>').join('')+'</div><small class="mut"><span class="inc">■</span> درآمد <span class="exp">■</span> هزینه</small></div>';
+ h+=pieRow(cats);
  if(cats.length)h+='<div class="card"><h2>به تفکیک دسته</h2>'+cats.map(c=>'<div style="margin:10px 0"><div class="row" style="border:0;padding:0"><span>'+esc(c.cat==='__fee'?'کارمزد انتقال':catName(c.cat))+' <small class="mut">'+(c.type==='inc'?'درآمد':'هزینه')+' · '+faD(c.n)+'</small></span><b class="'+c.type+'">'+fa(c.sum)+'</b></div><div class="bar"><i style="width:'+Math.round(c.sum/mx*100)+'%;background:var(--'+c.type+')"></i></div>'+subRows(c)+'</div>').join('')+'</div>';
  {const bb={};list.forEach(t=>{if(t.type==='trf')return;const k=t.by||'';bb[k]=bb[k]||{k:k,n:0,inc:0,exp:0};bb[k].n++;if(t.type==='inc')bb[k].inc+=+t.amount||0;else bb[k].exp+=+t.amount||0});const bl=Object.keys(bb).map(k=>bb[k]);
  if(bl.length>=2&&bl.some(x=>x.k))h+='<div class="card"><h2>به تفکیک ثبت‌کننده</h2>'+bl.sort((a,b)=>b.exp-a.exp).map(x=>'<div class="row"><span>✍️ '+esc(x.k||'بدون ثبت‌کننده')+' <small class="mut">('+faD(x.n)+' ثبت)</small></span><span><span class="inc">+'+fa(x.inc)+'</span> · <span class="exp">−'+fa(x.exp)+'</span></span></div>').join('')+'</div>'}
@@ -715,9 +785,9 @@ const A={
   const o={kind:'taken',pre:pre,name:name,who:$('l_who').value.trim(),amount:amt,date:getDate('l_date'),acc:$('l_acc').value,count:cnt,inst:inst,first:getDate('l_first'),note:$('l_note').value.trim()};
   if(d.id)Object.assign(S.loans.find(x=>x.id===d.id),o);else S.loans.push(Object.assign({id:uid(),pays:[]},o));closeModal();save();renderAll()},
  saveWho:()=>{const v=($('w_name').value||'').trim().slice(0,20);try{localStorage.setItem('hesab-who',v);localStorage.setItem('hesab-who-asked','1')}catch(e){}closeModal();renderAll()},skipWho:()=>{try{localStorage.setItem('hesab-who-asked','1')}catch(e){}closeModal();if(ui.tab==='home')renderAll()},whoOpen:()=>whoDialog(),whoNo:()=>{try{localStorage.setItem('hesab-who-asked','1')}catch(e){}renderAll()},
- delLoan:d=>{if(confirm('وام حذف شود؟')){const ll=S.loans.find(x=>x.id===d.id),ids=(ll&&ll.pays||[]).map(p=>p.tx).filter(Boolean);if(ids.length)S.tx=S.tx.filter(t=>ids.indexOf(t.id)<0);S.loans=S.loans.filter(x=>x.id!==d.id);closeModal();save();renderAll()}},
- addLoanPay:d=>{const l=S.loans.find(q=>q.id===d.id),n=parseAmt($('p_amt').value);if(n<=0)return $('p_err').textContent='مبلغ را وارد کنید.';const pid=uid(),pd=getDate('p_date'),pa=$('p_acc').value,li=loanInfo(l),ip=li.total>0&&li.interest>0?Math.min(n,Math.round(n*li.interest/li.total)):0,pay={id:pid,date:pd,amount:n,acc:pa,intr:pa?ip:0};if(pa&&ip>0){const cat=catObj('c_inst')?'c_inst':(S.cats.find(c=>c.kind==='exp')||{}).id||'';const tid=uid();S.tx.push({id:tid,type:'exp',date:pd,amount:ip,acc:pa,acc2:'',cat:cat,sub:'',note:'سود و کارمزد قسط وام '+l.name,job:'',fee:0,person:'',loan:l.id});pay.tx=tid}(l.pays=l.pays||[]).push(pay);save();renderAll();loanView(d.id)},
- delLoanPay:d=>{const l=S.loans.find(q=>q.id===d.id);const pp=l.pays.find(p=>p.id===d.p);if(pp&&pp.tx)S.tx=S.tx.filter(t=>t.id!==pp.tx);l.pays=l.pays.filter(p=>p.id!==d.p);save();renderAll();loanView(d.id)},
+ delLoan:d=>{if(confirm('وام حذف شود؟')){const ll=S.loans.find(x=>x.id===d.id),ids=[].concat.apply([],(ll&&ll.pays||[]).map(p=>[p.tx,p.ptx])).filter(Boolean);if(ids.length)S.tx=S.tx.filter(t=>ids.indexOf(t.id)<0);S.loans=S.loans.filter(x=>x.id!==d.id);closeModal();save();renderAll()}},
+ addLoanPay:d=>{const g_pen=()=>$('p_pen')?parseAmt($('p_pen').value):0;const l=S.loans.find(q=>q.id===d.id),n=parseAmt($('p_amt').value);if(n<=0)return $('p_err').textContent='مبلغ را وارد کنید.';const pid=uid(),pd=getDate('p_date'),pa=$('p_acc').value,li=loanInfo(l),ip=li.total>0&&li.interest>0?Math.min(n,Math.round(n*li.interest/li.total)):0,pen=g_pen(),pay={id:pid,date:pd,amount:n,acc:pa,intr:pa?ip:0};if(pen>0&&!pa)return $('p_err').textContent='برای ثبت جریمه، حساب را انتخاب کنید.';if(pa&&ip>0){const cat=catObj('c_inst')?'c_inst':(S.cats.find(c=>c.kind==='exp')||{}).id||'';const tid=uid();S.tx.push({id:tid,type:'exp',date:pd,amount:ip,acc:pa,acc2:'',cat:cat,sub:'',note:'سود و کارمزد قسط وام '+l.name,job:'',fee:0,person:'',loan:l.id});pay.tx=tid}if(pa&&pen>0){const cat=catObj('c_inst')?'c_inst':(S.cats.find(c=>c.kind==='exp')||{}).id||'',sb=cat==='c_inst'?'s_loanpen':'';if(sb&&!S.subs.some(x=>x.id===sb))S.subs.push({id:sb,cat:'c_inst',name:'جریمه‌ی دیرکرد وام'});const pid2=uid();S.tx.push({id:pid2,type:'exp',date:pd,amount:pen,acc:pa,acc2:'',cat:cat,sub:sb,note:'جریمه‌ی دیرکرد قسط وام '+l.name,job:'',fee:0,person:'',loan:l.id});pay.pen=pen;pay.ptx=pid2}(l.pays=l.pays||[]).push(pay);save();renderAll();loanView(d.id)},
+ delLoanPay:d=>{const l=S.loans.find(q=>q.id===d.id);const pp=l.pays.find(p=>p.id===d.p);if(pp&&(pp.tx||pp.ptx))S.tx=S.tx.filter(t=>t.id!==pp.tx&&t.id!==pp.ptx);l.pays=l.pays.filter(p=>p.id!==d.p);save();renderAll();loanView(d.id)},
  addChq:()=>chqDialog(null,ui.ctab),chqOpen:d=>chqView(d.id),editChq:d=>chqDialog(d.id),
  saveChq:d=>{const amt=parseAmt($('q_amt').value),party=$('q_party').value.trim();if(!party)return $('q_err').textContent='طرف حساب را بنویسید.';if(amt<=0)return $('q_err').textContent='مبلغ را وارد کنید.';
   const o={dir:$('q_dir').value,no:$('q_no').value.trim(),bank:$('q_bank').value.trim(),party:party,amount:amt,issue:getDate('q_issue'),due:getDate('q_due'),acc:$('q_acc').value,note:$('q_note').value.trim()};
@@ -749,6 +819,12 @@ const A={
   if(d.v==='y'){a=j2g(y,1,1);b=j2g(y,12,dayCount(y,12))}
   else{if(d.v==='m1'){m--;if(m<1){m=12;y--}}let y2=y,m2=m;if(d.v==='m3'){m2-=2;if(m2<1){m2+=12;y2--}}a=j2g(y2,m2,1);b=j2g(y,m,dayCount(y,m))}
   f.from=a;f.to=b;renderAll()},
+ renameBy:()=>{const q={};['tx','debts','loans','cheques'].forEach(k=>S[k].forEach(r=>{const n=r.by||'__none';q[n]=(q[n]||0)+1}));const ks=Object.keys(q);
+  if(!ks.length)return alert('هنوز ثبتی وجود ندارد.');
+  openModal('<h3>تغییر نام ثبت‌کننده</h3><p class="mut" style="font-size:12.5px;margin:4px 0 8px">نام ثبت‌کننده در همه‌ی ثبت‌های قبلی (هزینه، درآمد، بدهی، وام و چک) عوض می‌شود و روی همه‌ی دستگاه‌ها همگام می‌شود. نام خود دستگاه‌ها جداگانه در تنظیمات هر دستگاه است.</p><label>نام فعلی</label><select id="rn_from">'+ks.map(k=>'<option value="'+esc(k)+'">'+(k==='__none'?'بدون نام':esc(k))+' ('+faD(q[k])+' ثبت)</option>').join('')+'</select><label>نام جدید</label><input id="rn_to" maxlength="20" value="'+esc(who())+'"><div class="err" id="rn_err"></div><div class="btns"><button class="btn pri" data-act="doRenameBy">تغییر بده</button><button class="btn" data-act="closeModal">انصراف</button></div>')},
+ doRenameBy:()=>{const f=$('rn_from').value,t=$('rn_to').value.trim().slice(0,20);if(!t)return $('rn_err').textContent='نام جدید را بنویسید.';
+  const now=Date.now();let n=0;['tx','debts','loans','cheques'].forEach(k=>S[k].forEach(r=>{if((r.by||'__none')===f&&(r.by||'')!==t){r.by=t;r.ts=now;n++}}));
+  closeModal();if(n){save()}renderAll();alert(faD(n)+' ثبت به نام «'+t+'» تغییر کرد.')},
  syncNow:()=>{net='unk';sync()},
  restoreLocal:async()=>{const b=await dbGet('localBackup');if(!b)return alert('نسخه‌ی محلی‌ای ذخیره نشده است.');if(confirm('نسخه‌ی محلی ذخیره‌شده ('+new Date(b.at).toLocaleString('fa-IR')+') جایگزین داده‌ی فعلی شود؟')){S=normalize(b.state);save();renderAll()}},
  doLogout:logout
@@ -762,6 +838,7 @@ document.addEventListener('change',e=>{const t=e.target,dt=t.closest('.dt');
  if(t.id==='t_cat')fillSub('');
  if(t.id==='d_nodue')$('d_duew').hidden=t.checked;
  if(t.id==='s_unit'){S.settings.unit=t.value;save()}
+ if(t.id==='s_poll'){try{localStorage.setItem('hesab-poll',t.value)}catch(x){}}
  if(t.id==='s_who'){try{localStorage.setItem('hesab-who',t.value.trim().slice(0,20))}catch(x){}}});
 
 /* ---------- boot ---------- */
@@ -777,7 +854,7 @@ async function startApp(){
  $('login').hidden=true;$('app').hidden=false;setStatus();renderAll();
  if(sharePending){const st=sharePending;sharePending='';addSms(st);setTimeout(inboxDialog,50)}
  if(!_started){_started=true;
-  setInterval(()=>{if(document.visibilityState==='visible')sync()},20000);
+  setInterval(()=>{const p=pollSec();if(p>0&&document.visibilityState==='visible'&&Date.now()-lastSyncAt>=p*1000-500)sync()},5000);
   window.addEventListener('focus',sync);window.addEventListener('online',()=>{net='unk';sync()});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()})}
  sync()}
