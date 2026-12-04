@@ -265,6 +265,10 @@ function pgInfo(S,p){S=xnorm(S);const mv=S.pgmv.filter(m=>m.pg===p.id).sort((a,b
  let tp=null;if(p.tdate){const a=_d2n(p.start),b=_d2n(p.tdate),c=_d2n(_today());tp=b>a?Math.max(0,Math.min(100,Math.round((c-a)/(b-a)*100))):(c>=b?100:0)}
  return{cur:cur,mv:mv,tg:tg,rem:Math.max(0,tg-cur),ap:tg>0?Math.max(0,Math.min(100,Math.round(cur/tg*100))):0,tp:tp,done:tg>0&&cur>=tg}}
 function pgFree(S){S=xnorm(S);const bal=calcBalances(S),o={};S.piggy.forEach(p=>{const i=pgInfo(S,p),r=o[p.acc]||(o[p.acc]={total:bal[p.acc]||0,locked:0,free:0,n:0});r.locked+=i.cur;r.n++});Object.keys(o).forEach(k=>{o[k].free=o[k].total-o[k].locked});return o}
+function j2g(jy,jm,jd){const base=Date.UTC(jy+621,2,21)+(((jm<=6)?(jm-1)*31:186+(jm-7)*30)+jd-1)*86400000;
+ for(let k=-3;k<=3;k++){const iso=new Date(base+k*86400000).toISOString().slice(0,10);const a=g2j(iso);if(a[0]===jy&&a[1]===jm&&a[2]===jd)return iso}
+ return new Date(base).toISOString().slice(0,10)}
+function dayCount(jy,jm){if(jm<=6)return 31;if(jm<=11)return 30;const iso=j2g(jy,12,30),a=g2j(iso);return(a[0]===jy&&a[1]===12&&a[2]===30)?30:29}
 /* XLSX-END */
 
 /* ---------- utils ---------- */
@@ -277,10 +281,6 @@ function parseAmt(s){s=String(s||'').replace(/[۰-۹]/g,d=>FD.indexOf(d)).replac
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function todayISO(){const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
 const JM=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
-function j2g(jy,jm,jd){const base=Date.UTC(jy+621,2,21)+(((jm<=6)?(jm-1)*31:186+(jm-7)*30)+jd-1)*86400000;
- for(let k=-3;k<=3;k++){const iso=new Date(base+k*86400000).toISOString().slice(0,10);const a=g2j(iso);if(a[0]===jy&&a[1]===jm&&a[2]===jd)return iso}
- return new Date(base).toISOString().slice(0,10)}
-function dayCount(jy,jm){if(jm<=6)return 31;if(jm<=11)return 30;const iso=j2g(jy,12,30),a=g2j(iso);return(a[0]===jy&&a[1]===12&&a[2]===30)?30:29}
 const _dl=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 function dlabel(iso){const a=iso.split('-').map(Number),o={};_dl.formatToParts(new Date(Date.UTC(a[0],a[1]-1,a[2]))).forEach(p=>{o[p.type]=p.value});return o.weekday+'، '+o.day+' '+o.month+' '+o.year}
 function monthRange(m){return[j2g(m[0],m[1],1),j2g(m[0],m[1],dayCount(m[0],m[1]))]}
