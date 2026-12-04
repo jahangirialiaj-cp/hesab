@@ -69,4 +69,9 @@ async function main() {
   console.log("ایمیل ارسال شد.");
 }
 
-main().catch(() => fail("خطای پیش‌بینی‌نشده در اجرای پشتیبان."));
+main().catch((e) => {
+  // Print the technical reason (no secrets are ever in these messages) so the failure can be diagnosed from the Actions log.
+  const msg = String((e && e.stack) || e).split("\n").slice(0, 4).join(" | ").replace(/eyJ[\w.-]{20,}/g, "***");
+  console.error("جزئیات فنی: " + msg);
+  fail("خطای پیش‌بینی‌نشده در اجرای پشتیبان.");
+});
